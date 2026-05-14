@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【動漫角色】推理挑戰</title>
+    <style>
+        /* 視覺風格設計：偵探動漫風 
+           配色：深藍色、亮藍色、紅色、金色、白色 
+        */
+        :root {
+            --dark-blue: #001f3f;
+            --bright-blue: #0074D9;
+            --detective-red: #FF4136;
+            --gold: #FFD700;
+            --white: #FFFFFF;
+            --gray: #F5F5F5;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "Heiti TC", sans-serif;
+            background-color: var(--dark-blue);
+            color: var(--white);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 700px;
+            background-color: var(--white);
+            color: #333;
+            border-radius: 15px;
+            border: 5px solid var(--gold);
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 頂部裝飾 */
+        .header {
+            background-color: var(--bright-blue);
+            color: var(--white);
+            padding: 15px;
+            text-align: center;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-bottom: 4px solid var(--detective-red);
+        }
+
+        h1 { margin: 0; font-size: 1.8rem; letter-spacing: 2px; }
+        .case-number { font-weight: bold; color: var(--gold); margin-bottom: 5px; }
+
+        /* 題目卡片 */
+        .question-card {
+            background-color: var(--gray);
+            border-left: 8px solid var(--bright-blue);
+            padding: 20px;
+            margin-bottom: 20px;
+            min-height: 100px;
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            font-weight: bold;
+            line-height: 1.6;
+        }
+
+        /* 選項按鈕 */
+        .options-container {
+            display: grid;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background-color: var(--white);
+            border: 2px solid var(--bright-blue);
+            padding: 15px;
+            font-size: 1.1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        .option-btn:hover {
+            background-color: #e6f2ff;
+            transform: translateX(5px);
+        }
+
+        .option-btn.correct {
+            background-color: #2ECC40;
+            color: white;
+            border-color: #28a745;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--detective-red);
+            color: white;
+            border-color: #85144b;
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+        }
+
+        /* 解釋區塊 */
+        #feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            display: none; /* 預設隱藏 */
+            animation: fadeIn 0.5s;
+        }
+
+        .feedback-correct { background-color: #d4edda; border: 2px solid #28a745; color: #155724; }
+        .feedback-wrong { background-color: #f8d7da; border: 2px solid #dc3545; color: #721c24; }
+
+        /* 下一題按鈕 */
+        #next-btn {
+            display: none;
+            width: 100%;
+            background-color: var(--gold);
+            color: var(--dark-blue);
+            border: none;
+            padding: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 4px 0 #b8860b;
+        }
+
+        #next-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b8860b; }
+
+        /* 結果頁面 */
+        #result-screen {
+            text-align: center;
+            display: none;
+        }
+
+        .score-display {
+            font-size: 4rem;
+            color: var(--detective-red);
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .comment {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            line-height: 1.5;
+            padding: 0 20px;
+        }
+
+        #restart-btn {
+            background-color: var(--bright-blue);
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* 手機版優化 */
+        @media (max-width: 600px) {
+            h1 { font-size: 1.5rem; }
+            .question-text { font-size: 1.1rem; }
+            .option-btn { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="quiz-screen">
+        <div class="header">
+            <div id="progress" class="case-number">正在加載案件...</div>
+            <h1>【動漫角色】推理挑戰</h1>
+        </div>
+
+        <div class="question-card">
+            <div id="question" class="question-text"></div>
+        </div>
+
+        <div id="options" class="options-container">
+            </div>
+
+        <div id="feedback">
+            <strong id="status-text"></strong>
+            <p id="explanation-text"></p>
+        </div>
+
+        <button id="next-btn" onclick="nextQuestion()">前往下一個案件 ➔</button>
+    </div>
+
+    <div id="result-screen">
+        <div class="header">
+            <h1>推理報告書</h1>
+        </div>
+        <p>最終得分</p>
+        <div id="final-score" class="score-display">0</div>
+        <div id="comment" class="comment"></div>
+        <button id="restart-btn" onclick="restartGame()">重新挑戰案件</button>
+    </div>
+</div>
+
+<script>
+    /* =========================================================
+       【學生修改說明區】
+       如果要換成自己的題目，只要修改下面的 questions 陣列即可。
+       q: 題目
+       o: 三個選項（程式會自動打亂順序，你可以把正確答案先放在第一個）
+       a: 正確答案在 o 陣列中的原始索引（0 代表第一個，1 是第二個，以此類推）
+       e: 答錯或答對後的解釋
+       =========================================================
+    */
+    const questions = [
+        // 前 10 題：基礎複習 (簡單)
+        { q: "《航海王》中，主角蒙其·D·路飛想要成為什麼？", o: ["海賊王", "火影", "死神"], a: 0, e: "路飛的經典台詞是：『我是要成為海賊王的男人！』" },
+        { q: "《名偵探柯南》中，工藤新一是因為被灌下哪種藥物才縮小的？", o: ["APTX4869", "A110", "X藥水"], a: 0, e: "這種神祕藥物名為 APTX4869，是由黑衣組織開發的。" },
+        { q: "《精靈寶可夢》中，小智的第一隻搭檔是誰？", o: ["皮卡丘", "傑尼龜", "妙蛙種子"], a: 0, e: "皮卡丘是小智永遠的電系好夥伴！" },
+        { q: "《哆啦A夢》中，哆啦A夢最害怕什麼動物？", o: ["老鼠", "蟑螂", "狗"], a: 0, e: "因為耳朵曾被機器老鼠咬掉，所以他極度怕老鼠。" },
+        { q: "《鬼滅之刃》中，主角炭治郎使用的最初呼吸法是？", o: ["水之呼吸", "火之呼吸", "雷之呼吸"], a: 0, e: "炭治郎一開始是拜鱗瀧左近次為師，學習水之呼吸。" },
+        { q: "《SPY×FAMILY 間諜家家酒》中，安妮亞擁有的超能力是？", o: ["讀心術", "預知未來", "隱身"], a: 0, e: "安妮亞是實驗體 007，能夠聽到別人心中的聲音。" },
+        { q: "《蠟筆小新》中，野原一家的愛犬叫什麼名字？", o: ["小白", "小黑", "小黃"], a: 0, e: "小白是野原家最聰明的一份子！" },
+        { q: "《七龍珠》中，集齊幾顆龍珠可以召喚神龍？", o: ["7顆", "6顆", "10顆"], a: 0, e: "只要收集散落在世界各地的 7 顆星珠就能許願。" },
+        { q: "《龍貓》中，龍貓（Totoro）是什麼顏色？", o: ["灰色", "綠色", "藍色"], a: 0, e: "經典的大龍貓是灰色的，還有白色跟藍色的小龍貓。" },
+        { q: "《進擊的巨人》中，艾連隸屬於哪個軍團？", o: ["調查兵團", "憲兵團", "駐紮兵團"], a: 0, e: "艾連為了驅逐巨人，選擇加入最具挑戰性的調查兵團。" },
+        
+        // 後 5 題：進階挑戰 (稍難)
+        { q: "吉卜力工作室的動畫《神隱少女》，其日文原名的標題是什麼？", o: ["千與千尋的神隱", "少女千尋", "不可思議之鎮"], a: 0, e: "原名為《千と千尋の神隠し》。" },
+        { q: "《咒術迴戰》中，被稱為「最強咒術師」的五條悟，其眼罩下的術式主要名稱是？", o: ["無下限術式", "十種影法術", "赤血操術"], a: 0, e: "五條悟擁有「六眼」以及能控制空間的「無下限術式」。" },
+        { q: "在經典動漫《新世紀福音戰士》中，EVA 初號機的駕駛員是誰？", o: ["碇真嗣", "綾波零", "渚薰"], a: 0, e: "初號機的專屬駕駛員是十四歲的少年碇真嗣。" },
+        { q: "《排球少年！！》中，烏野高中的隊稱（綽號）是什麼？", o: ["沒落的強豪：烏鴉", "孤傲的王者", "最強的挑戰者"], a: 0, e: "烏野高中曾被稱為「沒落的強豪，飛不起來的烏鴉」。" },
+        { q: "日本史上最長壽且仍在播出的電視動畫是哪一部？", o: ["海螺小姐", "櫻桃小丸子", "麵包超人"], a: 0, e: "《海螺小姐》自 1969 年播出至今，是金氏世界紀錄最長壽動畫。" }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let shuffledOptions = [];
+
+    // 初始化遊戲
+    function initGame() {
+        currentQuestionIndex = 0;
+        score = 0;
+        showQuestion();
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+    }
+
+    // 顯示題目與隨機排列選項
+    function showQuestion() {
+        const qData = questions[currentQuestionIndex];
+        
+        // 更新進度
+        document.getElementById('progress').innerText = `CASE FILE: ${currentQuestionIndex + 1} / ${questions.length}`;
+        document.getElementById('question').innerText = qData.q;
+        
+        // 清空解釋與按鈕
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+
+        // 隨機排列選項，但保留原始索引參考
+        // 我們建立一個物件陣列，記錄原本的文字與它是否為正確答案
+        let optionsToShuffle = qData.o.map((text, index) => {
+            return { text: text, isCorrect: (index === qData.a) };
+        });
+
+        // 洗牌算法 (Fisher-Yates)
+        for (let i = optionsToShuffle.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [optionsToShuffle[i], optionsToShuffle[j]] = [optionsToShuffle[j], optionsToShuffle[i]];
+        }
+
+        shuffledOptions = optionsToShuffle;
+
+        // 產生按鈕 A, B, C
+        shuffledOptions.forEach((option, idx) => {
+            const label = String.fromCharCode(65 + idx); // A, B, C
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = `<strong>${label}.</strong> ${option.text}`;
+            btn.onclick = () => checkAnswer(idx, btn);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    // 檢查答案
+    function checkAnswer(selectedIndex, clickedBtn) {
+        const qData = questions[currentQuestionIndex];
+        const allButtons = document.querySelectorAll('.option-btn');
+        const feedbackDiv = document.getElementById('feedback');
+        const statusText = document.getElementById('status-text');
+        const explanationText = document.getElementById('explanation-text');
+
+        // 禁用所有按鈕
+        allButtons.forEach(btn => btn.disabled = true);
+
+        const isCorrect = shuffledOptions[selectedIndex].isCorrect;
+
+        if (isCorrect) {
+            score += 10;
+            clickedBtn.classList.add('correct');
+            statusText.innerText = "💡 推理成功！";
+            feedbackDiv.className = "feedback-correct";
+        } else {
+            clickedBtn.classList.add('wrong');
+            
+            // 找出哪一個才是正確的標籤
+            const correctIdx = shuffledOptions.findIndex(opt => opt.isCorrect);
+            const correctLabel = String.fromCharCode(65 + correctIdx);
+            
+            statusText.innerText = `❌ 線索錯誤！正確答案是 (${correctLabel})`;
+            feedbackDiv.className = "feedback-wrong";
+        }
+
+        explanationText.innerText = qData.e;
+        feedbackDiv.style.display = 'block';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    // 下一題
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    // 顯示最終結果
+    function showResult() {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        document.getElementById('final-score').innerText = score;
+
+        let commentText = "";
+        if (score >= 130) {
+            commentText = "完美破案！你已經掌握大部分觀念。你就是動漫界的頂尖偵探！";
+        } else if (score >= 90) {
+            commentText = "表現不錯！再複習幾個觀念，就能更穩。你距離名偵探只有一步之遙。";
+        } else {
+            commentText = "線索還有點混亂，重新挑戰一次，下一輪就能抓到關鍵重點。加油！";
+        }
+        document.getElementById('comment').innerText = commentText;
+    }
+
+    // 重新開始
+    function restartGame() {
+        initGame();
+    }
+
+    // 頁面載入後自動開始
+    window.onload = initGame;
+</script>
+
+</body>
+</html>
